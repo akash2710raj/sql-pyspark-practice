@@ -76,4 +76,29 @@ result = (
 display(result)
 ```
 
+### PySpark without `collect`
+
+**Approach:** Keep the company average as a one-row DataFrame, attach it to every department with `crossJoin`, filter, then select the two output columns.
+
+**Watch out:** Cross joins are usually expensive because every row pairs with every row. This one is cheap because one side has a single row.
+
+```python
+from pyspark.sql import functions as F
+
+employees_df = spark.table("employees")
+
+company_df = employees_df.agg(F.avg("salary").alias("company_avg"))
+
+result = (
+    employees_df
+    .groupBy("department")
+    .agg(F.avg("salary").alias("avg_salary"))
+    .crossJoin(company_df)
+    .filter(F.col("avg_salary") > F.col("company_avg"))
+    .select("department", "avg_salary")
+)
+
+display(result)
+```
+
 </details>
